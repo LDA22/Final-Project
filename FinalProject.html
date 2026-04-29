@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Task Manager</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      max-width: 600px;
+      margin: 40px auto;
+      padding: 0 20px;
+      background: #f5f5f5;
+    }
+
+    h1 {
+      font-size: 1.8rem;
+      margin-bottom: 20px;
+    }
+
+    /* Form */
+    .form-section {
+      background: white;
+      padding: 20px;
+      border-radius: 8px;
+      margin-bottom: 24px;
+      box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+    }
+
+    .form-section input[type="text"] {
+      width: 100%;
+      padding: 8px 10px;
+      font-size: 1rem;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      margin-bottom: 10px;
+    }
+
+    .form-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .form-row select {
+      padding: 7px 10px;
+      font-size: .9rem;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+    }
+
+    .form-row label {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: .9rem;
+      cursor: pointer;
+    }
+
+    button.add-btn {
+      background: #2563eb;
+      color: white;
+      border: none;
+      padding: 8px 20px;
+      border-radius: 6px;
+      font-size: 1rem;
+      cursor: pointer;
+    }
+    button.add-btn:hover { background: #1d4ed8; }
+
+    .error {
+      color: red;
+      font-size: .85rem;
+      margin-bottom: 8px;
+      min-height: 1.1em;
+    }
+
+    /* Task list */
+    h2 { font-size: 1.1rem; margin-bottom: 10px; color: #444; }
+
+    #taskmanager {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .task-card {
+      background: white;
+      border-left: 5px solid #ccc;
+      border-radius: 6px;
+      padding: 12px 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+    }
+
+    .task-card.priority-High   { border-left-color: #ef4444; }
+    .task-card.priority-Medium { border-left-color: #f59e0b; }
+    .task-card.priority-Low    { border-left-color: #22c55e; }
+
+    .task-info { flex: 1; }
+    .task-name { font-size: 1rem; font-weight: 600; }
+    .task-meta { font-size: .78rem; color: #888; margin-top: 3px; }
+
+    .task-actions { display: flex; gap: 8px; }
+
+    .btn-done {
+      background: none;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      padding: 4px 10px;
+      font-size: .8rem;
+      cursor: pointer;
+    }
+    .btn-done:hover { border-color: #22c55e; color: #16a34a; }
+
+    .btn-delete {
+      background: none;
+      border: 1px solid #ccc;
+      border-radius: 5px;
+      padding: 4px 10px;
+      font-size: .8rem;
+      cursor: pointer;
+      color: #888;
+    }
+    .btn-delete:hover { border-color: #ef4444; color: #ef4444; }
+
+    .empty { text-align: center; color: #aaa; padding: 30px; }
+  </style>
+</head>
+<body>
+
+  <h1>Task Manager</h1>
+
+  <div class="form-section">
+    <input type="text" id="taskName" placeholder="Task name..." />
+
+    <div class="form-row">
+      <select id="taskPriority">
+        <option value="High">High Priority</option>
+        <option value="Medium" selected>Medium Priority</option>
+        <option value="Low">Low Priority</option>
+      </select>
+
+      <label>
+        <input type="checkbox" id="taskImportant" /> Important
+      </label>
+    </div>
+
+    <div class="error" id="errorMsg"></div>
+
+    <button class="add-btn" id="addTaskBtn">Add Task</button>
+  </div>
+
+  <h2>Tasks</h2>
+  <div id="taskmanager">
+    <div class="empty">No tasks yet. Add one above!</div>
+  </div>
+
+  <script>
+    // Task array and ID counter
+    let tasks = [];
+    let nextId = 1;
+
+    // DOM references
+    const taskNameInput    = document.getElementById('taskName');
+    const taskPriorityEl   = document.getElementById('taskPriority');
+    const taskImportantEl  = document.getElementById('taskImportant');
+    const addTaskBtn       = document.getElementById('addTaskBtn');
+    const taskManager      = document.getElementById('taskmanager');
+    const errorMsg         = document.getElementById('errorMsg');
+
+    // Add task on button click
+    addTaskBtn.addEventListener('click', function () {
+      const name = taskNameInput.value.trim();
+
+      // Prevent empty task names
+      if (!name) {
+        errorMsg.textContent = 'Please enter a task name.';
+        return;
+      }
+      errorMsg.textContent = '';
+
+      // Get today's date using Date object
+      const today = new Date();
+      const dateStr = today.toLocaleDateString('en-US', {
+        year: 'numeric', month: 'short', day: 'numeric'
+      });
+
+      // Build task object
+      const newTask = {
+        id:          nextId++,
+        name:        name,
+        priority:    taskPriorityEl.value,
+        isImportant: taskImportantEl.checked,
+        isCompleted: false,
+        date:        dateStr
+      };
+
+      tasks.push(newTask);
+
+      // Reset form
+      taskNameInput.value     = '';
+      taskImportantEl.checked = false;
+      taskPriorityEl.value    = 'Medium';
+
+      logAndRender();
+    });
+
+    // Allow Enter key to submit
+    taskNameInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') addTaskBtn.click();
+    });
+
+    // Delete a task by id
+    function deleteTask(id) {
+      tasks = tasks.filter(function (t) { return t.id !== id; });
+      logAndRender();
+    }
+
+    // Toggle completion status
+    function toggleComplete(id) {
+      tasks = tasks.map(function (t) {
+        if (t.id === id) t.isCompleted = !t.isCompleted;
+        return t;
+      });
+      logAndRender();
+    }
+
+    // Log tasks array to console using JSON.stringify
+    function logAndRender() {
+      console.log(JSON.stringify(tasks));
+      renderTasks();
+    }
+
+    // Render all tasks into #taskmanager using innerHTML
+    function renderTasks() {
+      if (tasks.length === 0) {
+        taskManager.innerHTML = '<div class="empty">No tasks yet. Add one above!</div>';
+        return;
+      }
+
+      let html = '';
+      tasks.forEach(function (task) {
+        html += '<div class="task-card priority-' + task.priority + '" id="task-' + task.id + '">';
+        html +=   '<div class="task-info">';
+        html +=     '<div class="task-name">' + task.name + '</div>';
+        html +=     '<div class="task-meta">';
+        html +=       task.priority + ' Priority';
+        html +=       (task.isImportant ? ' · ⭐ Important' : '');
+        html +=       ' · Added ' + task.date;
+        html +=     '</div>';
+        html +=   '</div>';
+        html +=   '<div class="task-actions">';
+        html +=     '<button class="btn-done" onclick="toggleComplete(' + task.id + ')">' +
+                      (task.isCompleted ? 'Undo' : '✓ Done') +
+                    '</button>';
+        html +=     '<button class="btn-delete" onclick="deleteTask(' + task.id + ')">Delete</button>';
+        html +=   '</div>';
+        html += '</div>';
+      });
+
+      taskManager.innerHTML = html;
+
+      // Apply conditional styles via JavaScript .style property
+      tasks.forEach(function (task) {
+        const card   = document.getElementById('task-' + task.id);
+        const nameEl = card.querySelector('.task-name');
+
+        // Important tasks highlighted in red
+        if (task.isImportant) {
+          card.style.backgroundColor = '#fef2f2';
+        }
+
+        // Completed tasks get strikethrough
+        if (task.isCompleted) {
+          nameEl.style.textDecoration = 'line-through';
+          nameEl.style.color          = '#aaa';
+        }
+      });
+    }
+
+    // Initial render
+    renderTasks();
+  </script>
+
+</body>
+</html>
